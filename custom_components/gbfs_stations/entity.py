@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -9,17 +11,22 @@ from .const import DOMAIN
 from .coordinator import GbfsCoordinator
 
 
-def network_device_info(coordinator: GbfsCoordinator) -> DeviceInfo:
-    """Équipement « réseau », parent de toutes les stations."""
+def network_device_fields(coordinator: GbfsCoordinator) -> dict[str, Any]:
+    """Champs de l'équipement « réseau », parent de toutes les stations.
+
+    Un dictionnaire plutôt qu'un `DeviceInfo` : le registre attend des
+    arguments nommés, et déballer un `DeviceInfo` cesse de fonctionner en
+    2027.12. Un dictionnaire convient à toutes les versions de HA.
+    """
     system = coordinator.data.system if coordinator.data else {}
-    return DeviceInfo(
-        identifiers={(DOMAIN, coordinator.namespace)},
-        name=system.get("name") or coordinator.network,
-        manufacturer=system.get("operator"),
-        model="Réseau GBFS",
-        entry_type=DeviceEntryType.SERVICE,
-        configuration_url=system.get("url"),
-    )
+    return {
+        "identifiers": {(DOMAIN, coordinator.namespace)},
+        "name": system.get("name") or coordinator.network,
+        "manufacturer": system.get("operator"),
+        "model": "Réseau GBFS",
+        "entry_type": DeviceEntryType.SERVICE,
+        "configuration_url": system.get("url"),
+    }
 
 
 class GbfsNetworkEntity(CoordinatorEntity[GbfsCoordinator]):
@@ -30,7 +37,7 @@ class GbfsNetworkEntity(CoordinatorEntity[GbfsCoordinator]):
     def __init__(self, coordinator: GbfsCoordinator, key: str) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.namespace}_{key}"
-        self._attr_device_info = network_device_info(coordinator)
+        self._attr_device_info = DeviceInfo(**network_device_fields(coordinator))
 
 
 class GbfsStationEntity(CoordinatorEntity[GbfsCoordinator]):

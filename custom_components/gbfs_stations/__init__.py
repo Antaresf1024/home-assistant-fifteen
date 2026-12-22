@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
 from .coordinator import GbfsCoordinator
-from .entity import network_device_info
+from .entity import network_device_fields
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     device_registry = dr.async_get(hass)
     network_device = device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id, **network_device_info(coordinator)
+        config_entry_id=entry.entry_id, **network_device_fields(coordinator)
     )
     coordinator.network_device_id = network_device.id
 
